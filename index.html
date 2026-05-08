@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOCAL — Molarity Calculator</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface2: #334155;
+    --border: #475569;
+    --text: #f1f5f9;
+    --text-dim: #94a3b8;
+    --accent: #a78bfa;
+    --accent-hover: #c4b5fd;
+    --success: #34d399;
+    --warn: #fbbf24;
+    --error: #f87171;
+    --radius: 10px;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 1.8rem;
+    margin-bottom: .3rem;
+    color: var(--accent);
+  }
+
+  .subtitle {
+    text-align: center;
+    color: var(--text-dim);
+    margin-bottom: 2rem;
+    font-size: .95rem;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 1.5rem;
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 4px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: .7rem 1rem;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-size: .9rem;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: all .2s;
+    font-weight: 500;
+  }
+
+  .tab:hover { color: var(--text); }
+  .tab.active { background: var(--accent); color: var(--bg); font-weight: 600; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .card-title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+
+  /* Form elements */
+  label {
+    display: block;
+    font-size: .85rem;
+    color: var(--text-dim);
+    margin-bottom: .3rem;
+    font-weight: 500;
+  }
+
+  .field { margin-bottom: 1rem; }
+
+  .input-row {
+    display: flex;
+    gap: .5rem;
+  }
+
+  .input-row .field { flex: 1; }
+
+  input[type="number"], input[type="text"], textarea, select {
+    width: 100%;
+    padding: .6rem .8rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: .95rem;
+    font-family: inherit;
+    transition: border-color .2s;
+  }
+
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 90px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: .85rem;
+    line-height: 1.5;
+  }
+
+  select {
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2394a3b8' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right .8rem center;
+    padding-right: 2rem;
+  }
+
+  /* Buttons */
+  .btn {
+    padding: .7rem 1.5rem;
+    border: none;
+    border-radius: 8px;
+    font-size: .95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+    width: 100%;
+  }
+
+  .btn-primary:hover { background: var(--accent-hover); }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    font-size: .85rem;
+    padding: .5rem 1rem;
+  }
+
+  .btn-secondary:hover { background: var(--border); }
+
+  /* Results */
+  .result-box {
+    background: var(--bg);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 1.2rem;
+    margin-top: 1rem;
+    display: none;
+  }
+
+  .result-box.visible { display: block; }
+
+  .result-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: .4rem 0;
+    border-bottom: 1px solid var(--surface2);
+  }
+
+  .result-row:last-child { border-bottom: none; }
+
+  .result-label { color: var(--text-dim); font-size: .85rem; }
+  .result-value { font-weight: 600; color: var(--success); font-size: 1rem; }
+
+  /* Sequence info */
+  .seq-info {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: .5rem;
+  }
+
+  .seq-badge {
+    font-size: .78rem;
+    padding: .25rem .6rem;
+    background: var(--surface2);
+    border-radius: 20px;
+    color: var(--text-dim);
+  }
+
+  .seq-badge span { color: var(--text); font-weight: 600; }
+
+  /* Error */
+  .error-msg {
+    color: var(--error);
+    font-size: .85rem;
+    margin-top: .5rem;
+    display: none;
+  }
+
+  .error-msg.visible { display: block; }
+
+  /* History */
+  .history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .85rem;
+    margin-top: .5rem;
+  }
+
+  .history-table th {
+    text-align: left;
+    padding: .5rem;
+    border-bottom: 2px solid var(--border);
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+
+  .history-table td {
+    padding: .5rem;
+    border-bottom: 1px solid var(--surface2);
+  }
+
+  .history-table tr:hover td { background: var(--surface2); }
+
+  .empty-state {
+    text-align: center;
+    color: var(--text-dim);
+    padding: 2rem;
+    font-size: .9rem;
+  }
+
+  .btn-clear {
+    float: right;
+    background: none;
+    border: none;
+    color: var(--error);
+    cursor: pointer;
+    font-size: .8rem;
+    padding: .2rem .5rem;
+  }
+
+  .btn-clear:hover { text-decoration: underline; }
+
+  /* Responsive */
+  @media (max-width: 500px) {
+    .input-row { flex-direction: column; gap: 0; }
+    .tabs { flex-wrap: wrap; }
+  }
+
+  /* Section toggle */
+  .section-hidden { display: none; }
+
+  /* Radio group for sequence type */
+  .radio-group {
+    display: flex;
+    gap: .5rem;
+    margin-bottom: 1rem;
+  }
+
+  .radio-option {
+    flex: 1;
+    text-align: center;
+  }
+
+  .radio-option input { display: none; }
+
+  .radio-option label {
+    display: block;
+    padding: .5rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: .85rem;
+    color: var(--text-dim);
+    transition: all .2s;
+  }
+
+  .radio-option input:checked + label {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(56, 189, 248, 0.08);
+  }
+
+  .ext-coeff-row {
+    display: flex;
+    gap: 1rem;
+    margin-top: .3rem;
+    font-size: .8rem;
+    color: var(--text-dim);
+  }
+
+  .converter-row {
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+  }
+
+  .converter-item {
+    position: relative;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .6rem .8rem;
+    padding-right: 2.5rem;
+  }
+
+  .converter-label {
+    font-size: .75rem;
+    color: var(--text-dim);
+    margin-bottom: .25rem;
+    font-weight: 600;
+  }
+
+  .converter-output {
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: .8rem;
+    color: var(--text);
+    word-break: break-all;
+    line-height: 1.4;
+    max-height: 60px;
+    overflow-y: auto;
+  }
+
+  .btn-copy {
+    position: absolute;
+    top: .5rem;
+    right: .5rem;
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: .9rem;
+    padding: .2rem;
+    border-radius: 4px;
+    transition: all .2s;
+  }
+
+  .btn-copy:hover { color: var(--accent); }
+  .btn-copy.copied { color: var(--success); }
+
+  .compound-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+  }
+
+  .compound-chip {
+    font-size: .75rem;
+    padding: .3rem .6rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all .2s;
+  }
+
+  .compound-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>MOCAL</h1>
+  <p class="subtitle">MOlarity CALculator — compute molarity, mass &amp; volume from chemical formulas, protein &amp; nucleotide sequences</p>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" data-tab="manual">Manual MW</button>
+    <button class="tab" data-tab="chemical">Chemical Formula</button>
+    <button class="tab" data-tab="amino">Amino Acid Seq</button>
+    <button class="tab" data-tab="nucleo">Nucleotide Seq</button>
+  </div>
+
+  <!-- Manual MW -->
+  <div id="tab-manual" class="tab-content">
+    <div class="card">
+      <div class="card-title">&#9878; Molecular Weight</div>
+      <div class="input-row">
+        <div class="field">
+          <label for="mw-manual">Molecular Weight</label>
+          <input type="number" id="mw-manual" placeholder="e.g. 58440" step="any" min="0">
+        </div>
+        <div class="field" style="max-width:120px">
+          <label for="mw-unit">Unit</label>
+          <select id="mw-unit">
+            <option value="g/mol">g/mol</option>
+            <option value="kDa">kDa</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chemical Formula -->
+  <div id="tab-chemical" class="tab-content section-hidden">
+    <div class="card">
+      <div class="card-title">&#9878; Chemical Compound</div>
+      <div class="field">
+        <label for="chem-formula">Chemical Formula</label>
+        <input type="text" id="chem-formula" placeholder="e.g. NaCl, Ca(OH)2, C6H12O6, CH3CH2OH, Fe2(SO4)3·7H2O">
+      </div>
+      <div class="seq-info" id="chem-info"></div>
+      <div class="error-msg" id="chem-error"></div>
+      <div style="margin-top:.8rem">
+        <label style="margin-bottom:.5rem">Common compounds (click to use):</label>
+        <div class="compound-chips" id="compound-chips"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Amino Acid Sequence -->
+  <div id="tab-amino" class="tab-content section-hidden">
+    <div class="card">
+      <div class="card-title">&#129516; Amino Acid Sequence</div>
+      <div class="field">
+        <label for="aa-seq">Paste protein sequence (1-letter or 3-letter codes, FASTA accepted)</label>
+        <textarea id="aa-seq" placeholder="MVLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSH...&#10;or Met-Val-Leu-Ser-Pro...&#10;or paste FASTA format"></textarea>
+      </div>
+      <div class="seq-info" id="aa-info"></div>
+      <div class="error-msg" id="aa-error"></div>
+    </div>
+  </div>
+
+  <!-- Nucleotide Sequence -->
+  <div id="tab-nucleo" class="tab-content section-hidden">
+    <div class="card">
+      <div class="card-title">&#129516; Nucleotide Sequence</div>
+      <div class="radio-group">
+        <div class="radio-option">
+          <input type="radio" name="nuc-type" id="nuc-dna-ss" value="ssDNA" checked>
+          <label for="nuc-dna-ss">ssDNA</label>
+        </div>
+        <div class="radio-option">
+          <input type="radio" name="nuc-type" id="nuc-dna-ds" value="dsDNA">
+          <label for="nuc-dna-ds">dsDNA</label>
+        </div>
+        <div class="radio-option">
+          <input type="radio" name="nuc-type" id="nuc-rna" value="ssRNA">
+          <label for="nuc-rna">ssRNA</label>
+        </div>
+        <div class="radio-option">
+          <input type="radio" name="nuc-type" id="nuc-rna-ds" value="dsRNA">
+          <label for="nuc-rna-ds">dsRNA</label>
+        </div>
+      </div>
+      <div id="nuc-single-input">
+        <div class="field">
+          <label for="nuc-seq">Paste nucleotide sequence (FASTA accepted)</label>
+          <textarea id="nuc-seq" placeholder="ATGGTGCACCTGACTCCTGAGGAGAAGTCTGCCGTTACTGCCCTGTGGGG...&#10;or paste FASTA format"></textarea>
+        </div>
+      </div>
+
+      <div id="nuc-duplex-input" class="section-hidden">
+        <div class="field">
+          <label for="nuc-sense">Sense strand (5' &rarr; 3')</label>
+          <textarea id="nuc-sense" placeholder="e.g. GCUUAGCUAGCUAGCUAGCU" style="min-height:60px"></textarea>
+        </div>
+        <div class="field">
+          <label for="nuc-antisense">Antisense strand (3' &rarr; 5')</label>
+          <textarea id="nuc-antisense" placeholder="e.g. CGAAUCGAUCGAUCGAUCGA (or leave empty to auto-generate complement)" style="min-height:60px"></textarea>
+        </div>
+      </div>
+
+      <div class="seq-info" id="nuc-info"></div>
+      <div class="error-msg" id="nuc-error"></div>
+
+      <!-- Sequence Converters -->
+      <div id="nuc-converters" class="section-hidden" style="margin-top:1.2rem">
+        <label style="margin-bottom:.6rem; display:block; color:var(--accent); font-weight:600; font-size:.9rem;">Sequence Converters</label>
+        <div class="converter-row">
+          <div class="converter-item">
+            <div class="converter-label">Complementary</div>
+            <div class="converter-output" id="conv-complement"></div>
+            <button class="btn-copy" data-target="conv-complement" title="Copy">&#128203;</button>
+          </div>
+          <div class="converter-item">
+            <div class="converter-label">Reverse Complement</div>
+            <div class="converter-output" id="conv-revcomp"></div>
+            <button class="btn-copy" data-target="conv-revcomp" title="Copy">&#128203;</button>
+          </div>
+          <div class="converter-item">
+            <div class="converter-label">DNA &rarr; RNA</div>
+            <div class="converter-output" id="conv-dna2rna"></div>
+            <button class="btn-copy" data-target="conv-dna2rna" title="Copy">&#128203;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Common: Solve Mode -->
+  <div class="card">
+    <div class="card-title">&#9874; Calculate</div>
+
+    <div class="radio-group">
+      <div class="radio-option">
+        <input type="radio" name="solve-mode" id="solve-molarity" value="molarity" checked>
+        <label for="solve-molarity">Find Molarity</label>
+      </div>
+      <div class="radio-option">
+        <input type="radio" name="solve-mode" id="solve-mass" value="mass">
+        <label for="solve-mass">Find Mass</label>
+      </div>
+      <div class="radio-option">
+        <input type="radio" name="solve-mode" id="solve-volume" value="volume">
+        <label for="solve-volume">Find Volume</label>
+      </div>
+    </div>
+
+    <!-- Find Molarity: provide mass+volume OR concentration -->
+    <div id="solve-molarity-inputs">
+      <div class="radio-group" style="margin-bottom:.7rem">
+        <div class="radio-option">
+          <input type="radio" name="input-mode" id="mode-mass-vol" value="mass-vol" checked>
+          <label for="mode-mass-vol">Mass + Volume</label>
+        </div>
+        <div class="radio-option">
+          <input type="radio" name="input-mode" id="mode-conc" value="concentration">
+          <label for="mode-conc">Concentration</label>
+        </div>
+      </div>
+
+      <div id="mass-vol-inputs">
+        <div class="input-row">
+          <div class="field">
+            <label for="mass">Mass of Solute</label>
+            <input type="number" id="mass" placeholder="e.g. 5" step="any" min="0">
+          </div>
+          <div class="field" style="max-width:110px">
+            <label for="mass-unit">Unit</label>
+            <select id="mass-unit">
+              <option value="g">g</option>
+              <option value="mg" selected>mg</option>
+              <option value="ug">&micro;g</option>
+              <option value="ng">ng</option>
+            </select>
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="field">
+            <label for="volume">Volume of Solution</label>
+            <input type="number" id="volume" placeholder="e.g. 10" step="any" min="0">
+          </div>
+          <div class="field" style="max-width:110px">
+            <label for="vol-unit">Unit</label>
+            <select id="vol-unit">
+              <option value="L">L</option>
+              <option value="mL" selected>mL</option>
+              <option value="uL">&micro;L</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="conc-inputs" class="section-hidden">
+        <div class="input-row">
+          <div class="field">
+            <label for="conc-val">Concentration</label>
+            <input type="number" id="conc-val" placeholder="e.g. 2.5" step="any" min="0">
+          </div>
+          <div class="field" style="max-width:130px">
+            <label for="conc-unit">Unit</label>
+            <select id="conc-unit">
+              <option value="mg/mL">mg/mL</option>
+              <option value="g/L">g/L</option>
+              <option value="ug/uL">&micro;g/&micro;L</option>
+              <option value="ng/uL">ng/&micro;L</option>
+              <option value="mol/L">mol/L (M)</option>
+              <option value="mmol/L">mmol/L (mM)</option>
+              <option value="umol/L">&micro;mol/L (&micro;M)</option>
+              <option value="nmol/L">nmol/L (nM)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Find Mass: provide concentration + volume -->
+    <div id="solve-mass-inputs" class="section-hidden">
+      <div class="input-row">
+        <div class="field">
+          <label for="target-conc">Desired Concentration</label>
+          <input type="number" id="target-conc" placeholder="e.g. 10" step="any" min="0">
+        </div>
+        <div class="field" style="max-width:140px">
+          <label for="target-conc-unit">Unit</label>
+          <select id="target-conc-unit">
+            <option value="mol/L">mol/L (M)</option>
+            <option value="mmol/L" selected>mmol/L (mM)</option>
+            <option value="umol/L">&micro;mol/L (&micro;M)</option>
+            <option value="nmol/L">nmol/L (nM)</option>
+            <option value="mg/mL">mg/mL</option>
+            <option value="g/L">g/L</option>
+            <option value="ug/uL">&micro;g/&micro;L</option>
+            <option value="ng/uL">ng/&micro;L</option>
+          </select>
+        </div>
+      </div>
+      <div class="input-row">
+        <div class="field">
+          <label for="target-vol">Desired Volume</label>
+          <input type="number" id="target-vol" placeholder="e.g. 1" step="any" min="0">
+        </div>
+        <div class="field" style="max-width:110px">
+          <label for="target-vol-unit">Unit</label>
+          <select id="target-vol-unit">
+            <option value="L">L</option>
+            <option value="mL" selected>mL</option>
+            <option value="uL">&micro;L</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Find Volume: provide mass + concentration -->
+    <div id="solve-volume-inputs" class="section-hidden">
+      <div class="input-row">
+        <div class="field">
+          <label for="avail-mass">Available Mass</label>
+          <input type="number" id="avail-mass" placeholder="e.g. 5" step="any" min="0">
+        </div>
+        <div class="field" style="max-width:110px">
+          <label for="avail-mass-unit">Unit</label>
+          <select id="avail-mass-unit">
+            <option value="g">g</option>
+            <option value="mg" selected>mg</option>
+            <option value="ug">&micro;g</option>
+            <option value="ng">ng</option>
+          </select>
+        </div>
+      </div>
+      <div class="input-row">
+        <div class="field">
+          <label for="desired-conc">Desired Concentration</label>
+          <input type="number" id="desired-conc" placeholder="e.g. 10" step="any" min="0">
+        </div>
+        <div class="field" style="max-width:140px">
+          <label for="desired-conc-unit">Unit</label>
+          <select id="desired-conc-unit">
+            <option value="mol/L">mol/L (M)</option>
+            <option value="mmol/L" selected>mmol/L (mM)</option>
+            <option value="umol/L">&micro;mol/L (&micro;M)</option>
+            <option value="nmol/L">nmol/L (nM)</option>
+            <option value="mg/mL">mg/mL</option>
+            <option value="g/L">g/L</option>
+            <option value="ug/uL">&micro;g/&micro;L</option>
+            <option value="ng/uL">ng/&micro;L</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="sample-name">Sample Name (optional)</label>
+      <input type="text" id="sample-name" placeholder="e.g. BSA stock, Primer A, mAb-01">
+    </div>
+
+    <button class="btn btn-primary" id="calc-btn">Calculate</button>
+    <div class="error-msg" id="calc-error"></div>
+  </div>
+
+  <!-- Results -->
+  <div class="result-box" id="results">
+    <div class="card-title">&#9989; Results</div>
+    <div class="result-row">
+      <span class="result-label">Molecular Weight</span>
+      <span class="result-value" id="res-mw">—</span>
+    </div>
+    <div class="result-row" id="res-molarity-row">
+      <span class="result-label">Molarity</span>
+      <span class="result-value" id="res-molarity">—</span>
+    </div>
+    <div class="result-row" id="res-mm-row">
+      <span class="result-label">Millimolar (mM)</span>
+      <span class="result-value" id="res-mm">—</span>
+    </div>
+    <div class="result-row" id="res-um-row">
+      <span class="result-label">Micromolar (&micro;M)</span>
+      <span class="result-value" id="res-um">—</span>
+    </div>
+    <div class="result-row" id="res-nm-row">
+      <span class="result-label">Nanomolar (nM)</span>
+      <span class="result-value" id="res-nm">—</span>
+    </div>
+    <div class="result-row" id="res-mass-row" style="display:none">
+      <span class="result-label">Mass Required</span>
+      <span class="result-value" id="res-mass">—</span>
+    </div>
+    <div class="result-row" id="res-vol-row" style="display:none">
+      <span class="result-label">Volume Required</span>
+      <span class="result-value" id="res-vol">—</span>
+    </div>
+    <div class="result-row" id="res-conc-mgml-row" style="display:none">
+      <span class="result-label">Concentration (mg/mL)</span>
+      <span class="result-value" id="res-conc-mgml">—</span>
+    </div>
+    <div class="result-row" id="res-abs-row" style="display:none">
+      <span class="result-label">Ext. Coefficient (&epsilon;280)</span>
+      <span class="result-value" id="res-abs">—</span>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="card" style="margin-top:1rem">
+    <div class="card-title">
+      &#128203; Calculation History
+      <button class="btn-clear" id="clear-hist">Clear</button>
+    </div>
+    <div id="history-body">
+      <div class="empty-state">No calculations yet</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// -- Atomic weights (IUPAC 2021) --
+const ATOMIC_WEIGHTS = {
+  H:1.008, He:4.0026, Li:6.941, Be:9.0122, B:10.81, C:12.011, N:14.007,
+  O:15.999, F:18.998, Ne:20.180, Na:22.990, Mg:24.305, Al:26.982, Si:28.086,
+  P:30.974, S:32.06, Cl:35.45, Ar:39.948, K:39.098, Ca:40.078, Sc:44.956,
+  Ti:47.867, V:50.942, Cr:51.996, Mn:54.938, Fe:55.845, Co:58.933, Ni:58.693,
+  Cu:63.546, Zn:65.38, Ga:69.723, Ge:72.63, As:74.922, Se:78.971, Br:79.904,
+  Kr:83.798, Rb:85.468, Sr:87.62, Y:88.906, Zr:91.224, Nb:92.906, Mo:95.95,
+  Ru:101.07, Rh:102.91, Pd:106.42, Ag:107.87, Cd:112.41, In:114.82, Sn:118.71,
+  Sb:121.76, Te:127.60, I:126.90, Xe:131.29, Cs:132.91, Ba:137.33, La:138.91,
+  Ce:140.12, Pr:140.91, Nd:144.24, Sm:150.36, Eu:151.96, Gd:157.25, Tb:158.93,
+  Dy:162.50, Ho:164.93, Er:167.26, Tm:168.93, Yb:173.05, Lu:174.97, Hf:178.49,
+  Ta:180.95, W:183.84, Re:186.21, Os:190.23, Ir:192.22, Pt:195.08, Au:196.97,
+  Hg:200.59, Tl:204.38, Pb:207.2, Bi:208.98, Th:232.04, U:238.03
+};
+
+// -- Common compounds --
+const COMMON_COMPOUNDS = [
+  { name: 'NaCl', formula: 'NaCl' },
+  { name: 'Glucose', formula: 'C6H12O6' },
+  { name: 'Sucrose', formula: 'C12H22O11' },
+  { name: 'Tris', formula: 'C4H11NO3' },
+  { name: 'EDTA', formula: 'C10H16N2O8' },
+  { name: 'HEPES', formula: 'C8H18N2O4S' },
+  { name: 'SDS', formula: 'C12H25NaO4S' },
+  { name: 'Urea', formula: 'CH4N2O' },
+  { name: 'EtOH', formula: 'C2H6O' },
+  { name: 'DMSO', formula: 'C2H6OS' },
+  { name: 'CaCl2', formula: 'CaCl2' },
+  { name: 'MgCl2', formula: 'MgCl2' },
+  { name: 'KCl', formula: 'KCl' },
+  { name: 'PBS (NaCl)', formula: 'NaCl' },
+  { name: 'DTT', formula: 'C4H10O2S2' },
+  { name: 'ATP', formula: 'C10H16N5O13P3' },
+];
+
+// -- Chemical formula parser --
+function parseChemicalFormula(formula) {
+  // Remove spaces, handle hydrates (· or . notation)
+  formula = formula.replace(/\s/g, '');
+  const parts = formula.split(/[·•.]/);
+
+  let totalMW = 0;
+  const allElements = {};
+
+  for (let part of parts) {
+    let multiplier = 1;
+    const prefixMatch = part.match(/^(\d+)(.+)$/);
+    if (prefixMatch) {
+      multiplier = parseInt(prefixMatch[1]);
+      part = prefixMatch[2];
+    }
+
+    const result = parseFormulaSegment(part);
+    if (result.error) return result;
+
+    totalMW += result.mw * multiplier;
+    for (const [el, count] of Object.entries(result.elements)) {
+      allElements[el] = (allElements[el] || 0) + count * multiplier;
+    }
+  }
+
+  return { mw: totalMW, elements: allElements, formula };
+}
+
+function parseFormulaSegment(segment) {
+  const tokens = tokenizeFormula(segment);
+  if (tokens.error) return tokens;
+  const result = evaluateTokens(tokens, 0);
+  if (result.error) return result;
+  return result;
+}
+
+function tokenizeFormula(formula) {
+  const tokens = [];
+  let i = 0;
+  while (i < formula.length) {
+    if (formula[i] === '(' || formula[i] === '[') {
+      tokens.push({ type: 'open' });
+      i++;
+    } else if (formula[i] === ')' || formula[i] === ']') {
+      i++;
+      let num = '';
+      while (i < formula.length && /\d/.test(formula[i])) { num += formula[i]; i++; }
+      tokens.push({ type: 'close', count: num ? parseInt(num) : 1 });
+    } else if (/[A-Z]/.test(formula[i])) {
+      let el = formula[i]; i++;
+      while (i < formula.length && /[a-z]/.test(formula[i])) { el += formula[i]; i++; }
+      let num = '';
+      while (i < formula.length && /\d/.test(formula[i])) { num += formula[i]; i++; }
+      if (!ATOMIC_WEIGHTS[el]) return { error: `Unknown element: ${el}` };
+      tokens.push({ type: 'element', symbol: el, count: num ? parseInt(num) : 1 });
+    } else {
+      return { error: `Unexpected character: ${formula[i]}` };
+    }
+  }
+  return tokens;
+}
+
+function evaluateTokens(tokens, start) {
+  let mw = 0;
+  const elements = {};
+  let i = start;
+
+  while (i < tokens.length) {
+    const token = tokens[i];
+    if (token.type === 'element') {
+      mw += ATOMIC_WEIGHTS[token.symbol] * token.count;
+      elements[token.symbol] = (elements[token.symbol] || 0) + token.count;
+      i++;
+    } else if (token.type === 'open') {
+      const sub = evaluateTokens(tokens, i + 1);
+      if (sub.error) return sub;
+      i = sub.nextIndex;
+      const closeToken = tokens[i];
+      const mult = closeToken ? closeToken.count : 1;
+      mw += sub.mw * mult;
+      for (const [el, count] of Object.entries(sub.elements)) {
+        elements[el] = (elements[el] || 0) + count * mult;
+      }
+      i++;
+    } else if (token.type === 'close') {
+      return { mw, elements, nextIndex: i };
+    } else {
+      i++;
+    }
+  }
+
+  return { mw, elements };
+}
+
+const AA_WEIGHTS = {
+  A: 71.03711, R: 156.10111, N: 114.04293, D: 115.02694, C: 103.00919,
+  E: 129.04259, Q: 128.05858, G: 57.02146, H: 137.05891, I: 113.08406,
+  L: 113.08406, K: 128.09496, M: 131.04049, F: 147.06841, P: 97.05276,
+  S: 87.03203, T: 101.04768, W: 186.07931, Y: 163.06333, V: 99.06841
+};
+
+const AA_3TO1 = {
+  ALA:'A', ARG:'R', ASN:'N', ASP:'D', CYS:'C', GLU:'E', GLN:'Q',
+  GLY:'G', HIS:'H', ILE:'I', LEU:'L', LYS:'K', MET:'M', PHE:'F',
+  PRO:'P', SER:'S', THR:'T', TRP:'W', TYR:'Y', VAL:'V'
+};
+
+const WATER = 18.01056;
+
+const DNA_WEIGHTS = { A: 313.21, T: 304.19, G: 329.21, C: 289.18 };
+const RNA_WEIGHTS = { A: 329.21, U: 306.17, G: 345.21, C: 305.18 };
+
+const EXT_COEFFS = { W: 5500, Y: 1490, C: 125 };
+
+// -- Tab switching --
+const tabs = document.querySelectorAll('.tab');
+const tabContents = document.querySelectorAll('.tab-content');
+let activeTab = 'manual';
+
+tabs.forEach(t => t.addEventListener('click', () => {
+  tabs.forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  activeTab = t.dataset.tab;
+  tabContents.forEach(c => c.classList.add('section-hidden'));
+  document.getElementById('tab-' + activeTab).classList.remove('section-hidden');
+}));
+
+// -- Solve mode switching --
+document.querySelectorAll('input[name="solve-mode"]').forEach(r => {
+  r.addEventListener('change', () => {
+    document.getElementById('solve-molarity-inputs').classList.toggle('section-hidden', r.value !== 'molarity');
+    document.getElementById('solve-mass-inputs').classList.toggle('section-hidden', r.value !== 'mass');
+    document.getElementById('solve-volume-inputs').classList.toggle('section-hidden', r.value !== 'volume');
+  });
+});
+
+// -- Input mode (within Find Molarity) --
+document.querySelectorAll('input[name="input-mode"]').forEach(r => {
+  r.addEventListener('change', () => {
+    const isMassVol = r.value === 'mass-vol';
+    document.getElementById('mass-vol-inputs').classList.toggle('section-hidden', !isMassVol);
+    document.getElementById('conc-inputs').classList.toggle('section-hidden', isMassVol);
+  });
+});
+
+// -- Sequence parsing --
+function parseFasta(raw) {
+  return raw.split('\n').filter(l => !l.startsWith('>')).join('').replace(/\s/g, '').toUpperCase();
+}
+
+function parseAminoAcid(raw) {
+  let seq = parseFasta(raw);
+  if (seq.includes('-')) {
+    const parts = seq.split('-');
+    seq = parts.map(p => {
+      const upper = p.charAt(0).toUpperCase() + p.slice(1).toLowerCase();
+      return AA_3TO1[upper] || AA_3TO1[p.toUpperCase()] || '';
+    }).join('');
+  }
+  const invalid = [...seq].filter(c => !AA_WEIGHTS[c]);
+  if (invalid.length > 0) {
+    return { error: `Invalid residues: ${[...new Set(invalid)].join(', ')}` };
+  }
+  if (seq.length === 0) return { error: 'Empty sequence' };
+
+  let mw = WATER;
+  for (const c of seq) mw += AA_WEIGHTS[c];
+
+  let extCoeff = 0;
+  for (const c of seq) {
+    if (EXT_COEFFS[c]) extCoeff += EXT_COEFFS[c];
+  }
+
+  const counts = {};
+  for (const c of seq) counts[c] = (counts[c] || 0) + 1;
+
+  return { seq, mw, length: seq.length, counts, extCoeff };
+}
+
+function parseNucleotide(raw, type) {
+  let seq = parseFasta(raw);
+  const isRNA = (type === 'ssRNA' || type === 'dsRNA');
+  const validBases = isRNA ? 'AUGC' : 'ATGC';
+  if (isRNA) seq = seq.replace(/T/g, 'U');
+  else seq = seq.replace(/U/g, 'T');
+
+  const invalid = [...seq].filter(c => !validBases.includes(c));
+  if (invalid.length > 0) {
+    return { error: `Invalid bases: ${[...new Set(invalid)].join(', ')}` };
+  }
+  if (seq.length === 0) return { error: 'Empty sequence' };
+
+  const weights = isRNA ? RNA_WEIGHTS : DNA_WEIGHTS;
+  let mw = 0;
+  for (const c of seq) mw += weights[c];
+  mw -= (seq.length - 1) * 61.96;
+
+  if (type === 'dsDNA') {
+    const complement = { A: 'T', T: 'A', G: 'C', C: 'G' };
+    let mwComp = 0;
+    for (const c of seq) mwComp += weights[complement[c]];
+    mwComp -= (seq.length - 1) * 61.96;
+    mw = mw + mwComp;
+  } else if (type === 'dsRNA') {
+    const complement = { A: 'U', U: 'A', G: 'C', C: 'G' };
+    let mwComp = 0;
+    for (const c of seq) mwComp += weights[complement[c]];
+    mwComp -= (seq.length - 1) * 61.96;
+    mw = mw + mwComp;
+  }
+
+  const counts = {};
+  for (const c of seq) counts[c] = (counts[c] || 0) + 1;
+
+  let gcContent = 0;
+  const gcCount = (counts['G'] || 0) + (counts['C'] || 0);
+  gcContent = (gcCount / seq.length * 100).toFixed(1);
+
+  const isDuplex = (type === 'dsDNA' || type === 'dsRNA');
+  return { seq, mw, length: seq.length, counts, gcContent, type, isDuplex };
+}
+
+// -- Unit conversions --
+function massToGrams(val, unit) {
+  const factors = { g: 1, mg: 1e-3, ug: 1e-6, ng: 1e-9 };
+  return val * factors[unit];
+}
+
+function gramsToUnit(grams, unit) {
+  const factors = { g: 1, mg: 1e3, ug: 1e6, ng: 1e9 };
+  return grams * factors[unit];
+}
+
+function volumeToLiters(val, unit) {
+  const factors = { L: 1, mL: 1e-3, uL: 1e-6 };
+  return val * factors[unit];
+}
+
+function litersToUnit(liters, unit) {
+  const factors = { L: 1, mL: 1e3, uL: 1e6 };
+  return liters * factors[unit];
+}
+
+function concToMolar(val, unit, mw) {
+  switch (unit) {
+    case 'mol/L': return val;
+    case 'mmol/L': return val * 1e-3;
+    case 'umol/L': return val * 1e-6;
+    case 'nmol/L': return val * 1e-9;
+    case 'mg/mL': return (val * 1e-3 * 1e3) / mw; // mg/mL -> g/L -> mol/L
+    case 'g/L': return val / mw;
+    case 'ug/uL': return (val * 1e-6 * 1e6) / mw; // ug/uL = g/L
+    case 'ng/uL': return (val * 1e-9 * 1e6) / mw; // ng/uL = mg/L -> g/L * 1e-3
+    default: return val / mw;
+  }
+}
+
+function concToGramsPerLiter(val, unit, mw) {
+  switch (unit) {
+    case 'mg/mL': return val; // mg/mL = g/L
+    case 'g/L': return val;
+    case 'ug/uL': return val; // ug/uL = g/L
+    case 'ng/uL': return val * 1e-3; // ng/uL = mg/L
+    case 'mol/L': return val * mw;
+    case 'mmol/L': return val * 1e-3 * mw;
+    case 'umol/L': return val * 1e-6 * mw;
+    case 'nmol/L': return val * 1e-9 * mw;
+    default: return val;
+  }
+}
+
+function formatMass(grams) {
+  if (grams >= 1) return formatNum(grams) + ' g';
+  if (grams >= 1e-3) return formatNum(grams * 1e3) + ' mg';
+  if (grams >= 1e-6) return formatNum(grams * 1e6) + ' µg';
+  return formatNum(grams * 1e9) + ' ng';
+}
+
+function formatVolume(liters) {
+  if (liters >= 1) return formatNum(liters) + ' L';
+  if (liters >= 1e-3) return formatNum(liters * 1e3) + ' mL';
+  return formatNum(liters * 1e6) + ' µL';
+}
+
+// -- Formatting --
+function formatNum(n) {
+  if (n === 0) return '0';
+  if (Math.abs(n) >= 1e6 || Math.abs(n) < 1e-6) return n.toExponential(4);
+  if (Math.abs(n) >= 1000) return n.toFixed(2);
+  if (Math.abs(n) >= 1) return n.toPrecision(6);
+  return n.toPrecision(4);
+}
+
+function formatMolarity(molar) {
+  if (molar >= 1) return formatNum(molar) + ' M';
+  if (molar >= 1e-3) return formatNum(molar * 1e3) + ' mM';
+  if (molar >= 1e-6) return formatNum(molar * 1e6) + ' µM';
+  return formatNum(molar * 1e9) + ' nM';
+}
+
+// -- Sequence info display --
+function showAAInfo(result) {
+  const el = document.getElementById('aa-info');
+  const err = document.getElementById('aa-error');
+  if (result.error) {
+    el.innerHTML = '';
+    err.textContent = result.error;
+    err.classList.add('visible');
+    return;
+  }
+  err.classList.remove('visible');
+  el.innerHTML = `
+    <span class="seq-badge">Length: <span>${result.length}</span> aa</span>
+    <span class="seq-badge">MW: <span>${formatNum(result.mw)}</span> Da</span>
+    <span class="seq-badge">ε<sub>280</sub>: <span>${result.extCoeff}</span> M⁻¹cm⁻¹</span>
+  `;
+}
+
+function showNucInfo(result) {
+  const el = document.getElementById('nuc-info');
+  const err = document.getElementById('nuc-error');
+  if (result.error) {
+    el.innerHTML = '';
+    err.textContent = result.error;
+    err.classList.add('visible');
+    return;
+  }
+  err.classList.remove('visible');
+  el.innerHTML = `
+    <span class="seq-badge">Length: <span>${result.length}</span> ${result.isDuplex ? 'bp' : 'nt'}</span>
+    <span class="seq-badge">MW: <span>${formatNum(result.mw)}</span> Da</span>
+    <span class="seq-badge">GC: <span>${result.gcContent}%</span></span>
+  `;
+}
+
+// Chemical formula live preview
+function showChemInfo(result) {
+  const el = document.getElementById('chem-info');
+  const err = document.getElementById('chem-error');
+  if (result.error) {
+    el.innerHTML = '';
+    err.textContent = result.error;
+    err.classList.add('visible');
+    return;
+  }
+  err.classList.remove('visible');
+  const composition = Object.entries(result.elements)
+    .map(([sym, n]) => `${sym}${n > 1 ? n : ''}`)
+    .join(', ');
+  el.innerHTML = `
+    <span class="seq-badge">MW: <span>${formatNum(result.mw)}</span> g/mol</span>
+    <span class="seq-badge">Composition: <span>${composition}</span></span>
+  `;
+}
+
+document.getElementById('chem-formula').addEventListener('input', e => {
+  const val = e.target.value.trim();
+  if (!val) { document.getElementById('chem-info').innerHTML = ''; document.getElementById('chem-error').classList.remove('visible'); return; }
+  showChemInfo(parseChemicalFormula(val));
+});
+
+// Compound chips
+(function renderChips() {
+  const container = document.getElementById('compound-chips');
+  COMMON_COMPOUNDS.forEach(c => {
+    const chip = document.createElement('span');
+    chip.className = 'compound-chip';
+    chip.textContent = c.name + ' (' + c.formula + ')';
+    chip.addEventListener('click', () => {
+      document.getElementById('chem-formula').value = c.formula;
+      document.getElementById('sample-name').value = c.name;
+      showChemInfo(parseChemicalFormula(c.formula));
+    });
+    container.appendChild(chip);
+  });
+})();
+
+// Live preview
+document.getElementById('aa-seq').addEventListener('input', e => {
+  const val = e.target.value.trim();
+  if (!val) { document.getElementById('aa-info').innerHTML = ''; return; }
+  showAAInfo(parseAminoAcid(val));
+});
+
+// Sequence converters
+const DNA_COMP = { A:'T', T:'A', G:'C', C:'G' };
+const RNA_COMP = { A:'U', U:'A', G:'C', C:'G' };
+
+function updateConverters(rawSeq) {
+  const converterSection = document.getElementById('nuc-converters');
+  if (!rawSeq) {
+    converterSection.classList.add('section-hidden');
+    return;
+  }
+
+  let seq = parseFasta(rawSeq);
+  if (seq.length === 0) { converterSection.classList.add('section-hidden'); return; }
+
+  const isRNA = /U/i.test(seq) && !/T/i.test(seq);
+  const compMap = isRNA ? RNA_COMP : DNA_COMP;
+
+  // Complement
+  const complement = [...seq].map(c => compMap[c] || c).join('');
+  // Reverse complement
+  const revComp = [...complement].reverse().join('');
+  // DNA to RNA (T->U) or RNA to DNA (U->T)
+  let converted;
+  if (isRNA) {
+    converted = seq.replace(/U/g, 'T');
+  } else {
+    converted = seq.replace(/T/g, 'U');
+  }
+
+  document.getElementById('conv-complement').textContent = complement;
+  document.getElementById('conv-revcomp').textContent = revComp;
+  document.getElementById('conv-dna2rna').textContent = converted;
+
+  // Update label for RNA→DNA
+  const dna2rnaLabel = document.getElementById('conv-dna2rna').previousElementSibling;
+  dna2rnaLabel.innerHTML = isRNA ? 'RNA &rarr; DNA' : 'DNA &rarr; RNA';
+
+  converterSection.classList.remove('section-hidden');
+}
+
+// dsRNA duplex parser (separate sense + antisense)
+function parseDsRNADuplex(senseRaw, antisenseRaw) {
+  let sense = parseFasta(senseRaw).replace(/T/g, 'U');
+  if (sense.length === 0) return { error: 'Enter a sense strand sequence' };
+
+  const invalidSense = [...sense].filter(c => !'AUGC'.includes(c));
+  if (invalidSense.length > 0) return { error: `Invalid bases in sense strand: ${[...new Set(invalidSense)].join(', ')}` };
+
+  let antisense;
+  let autoGenerated = false;
+  if (antisenseRaw && antisenseRaw.trim()) {
+    antisense = parseFasta(antisenseRaw).replace(/T/g, 'U');
+    const invalidAnti = [...antisense].filter(c => !'AUGC'.includes(c));
+    if (invalidAnti.length > 0) return { error: `Invalid bases in antisense strand: ${[...new Set(invalidAnti)].join(', ')}` };
+  } else {
+    const comp = { A:'U', U:'A', G:'C', C:'G' };
+    antisense = [...sense].map(c => comp[c]).join('');
+    autoGenerated = true;
+  }
+
+  const weights = RNA_WEIGHTS;
+
+  let mwSense = 0;
+  for (const c of sense) mwSense += weights[c];
+  mwSense -= (sense.length - 1) * 61.96;
+
+  let mwAntisense = 0;
+  for (const c of antisense) mwAntisense += weights[c];
+  mwAntisense -= (antisense.length - 1) * 61.96;
+
+  const mw = mwSense + mwAntisense;
+
+  const counts = {};
+  for (const c of sense) counts[c] = (counts[c] || 0) + 1;
+  const gcCount = (counts['G'] || 0) + (counts['C'] || 0);
+  const gcContent = (gcCount / sense.length * 100).toFixed(1);
+
+  return {
+    mw, mwSense, mwAntisense,
+    senseLen: sense.length, antisenseLen: antisense.length,
+    sense, antisense, autoGenerated,
+    gcContent, isDuplex: true, type: 'dsRNA'
+  };
+}
+
+function showDuplexInfo(result) {
+  const el = document.getElementById('nuc-info');
+  const err = document.getElementById('nuc-error');
+  if (result.error) {
+    el.innerHTML = '';
+    err.textContent = result.error;
+    err.classList.add('visible');
+    return;
+  }
+  err.classList.remove('visible');
+  el.innerHTML = `
+    <span class="seq-badge">Sense: <span>${result.senseLen} nt</span> (${formatNum(result.mwSense)} Da)</span>
+    <span class="seq-badge">Antisense: <span>${result.antisenseLen} nt</span> (${formatNum(result.mwAntisense)} Da)</span>
+    <span class="seq-badge">Duplex MW: <span>${formatNum(result.mw)}</span> Da</span>
+    <span class="seq-badge">GC: <span>${result.gcContent}%</span></span>
+    ${result.autoGenerated ? '<span class="seq-badge" style="color:var(--warn)">Antisense: auto-generated</span>' : ''}
+  `;
+}
+
+// Toggle single/duplex input on nuc-type change
+function updateNucInputMode() {
+  const type = document.querySelector('input[name="nuc-type"]:checked').value;
+  const isDsRNA = type === 'dsRNA';
+  document.getElementById('nuc-single-input').classList.toggle('section-hidden', isDsRNA);
+  document.getElementById('nuc-duplex-input').classList.toggle('section-hidden', !isDsRNA);
+  document.getElementById('nuc-info').innerHTML = '';
+  document.getElementById('nuc-error').classList.remove('visible');
+
+  if (isDsRNA) {
+    updateConverters('');
+    triggerDuplexUpdate();
+  } else {
+    const val = document.getElementById('nuc-seq').value.trim();
+    if (val) {
+      showNucInfo(parseNucleotide(val, type));
+      updateConverters(val);
+    }
+  }
+}
+
+function triggerDuplexUpdate() {
+  const sense = document.getElementById('nuc-sense').value.trim();
+  if (!sense) { document.getElementById('nuc-info').innerHTML = ''; return; }
+  const antisense = document.getElementById('nuc-antisense').value.trim();
+  const result = parseDsRNADuplex(sense, antisense);
+  showDuplexInfo(result);
+  if (!result.error) updateConverters(sense);
+}
+
+document.getElementById('nuc-seq').addEventListener('input', e => {
+  const val = e.target.value.trim();
+  if (!val) { document.getElementById('nuc-info').innerHTML = ''; updateConverters(''); return; }
+  const type = document.querySelector('input[name="nuc-type"]:checked').value;
+  showNucInfo(parseNucleotide(val, type));
+  updateConverters(val);
+});
+
+document.getElementById('nuc-sense').addEventListener('input', triggerDuplexUpdate);
+document.getElementById('nuc-antisense').addEventListener('input', triggerDuplexUpdate);
+
+document.querySelectorAll('input[name="nuc-type"]').forEach(r => {
+  r.addEventListener('change', updateNucInputMode);
+});
+
+// Copy buttons
+document.querySelectorAll('.btn-copy').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const target = document.getElementById(btn.dataset.target);
+    const text = target.textContent;
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.classList.add('copied');
+      btn.innerHTML = '&#10003;';
+      setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = '&#128203;'; }, 1500);
+    });
+  });
+});
+
+// -- History --
+let history = [];
+
+function renderHistory() {
+  const body = document.getElementById('history-body');
+  if (history.length === 0) {
+    body.innerHTML = '<div class="empty-state">No calculations yet</div>';
+    return;
+  }
+  let html = `<table class="history-table">
+    <tr><th>#</th><th>Sample</th><th>Source</th><th>MW (Da)</th><th>Molarity</th></tr>`;
+  history.forEach((h, i) => {
+    html += `<tr>
+      <td>${i + 1}</td>
+      <td>${h.name || '—'}</td>
+      <td>${h.source}</td>
+      <td>${formatNum(h.mw)}</td>
+      <td>${formatMolarity(h.molarity)}</td>
+    </tr>`;
+  });
+  html += '</table>';
+  body.innerHTML = html;
+}
+
+document.getElementById('clear-hist').addEventListener('click', () => {
+  history = [];
+  renderHistory();
+});
+
+// -- Get MW from active tab --
+function getMW() {
+  let mw = 0, source = '', extCoeff = null;
+
+  if (activeTab === 'manual') {
+    mw = parseFloat(document.getElementById('mw-manual').value);
+    const mwUnit = document.getElementById('mw-unit').value;
+    if (isNaN(mw) || mw <= 0) return { error: 'Enter a valid molecular weight' };
+    if (mwUnit === 'kDa') mw *= 1000;
+    source = 'Manual';
+  } else if (activeTab === 'chemical') {
+    const raw = document.getElementById('chem-formula').value.trim();
+    if (!raw) return { error: 'Enter a chemical formula' };
+    const result = parseChemicalFormula(raw);
+    if (result.error) return result;
+    mw = result.mw;
+    source = `Chemical (${raw})`;
+  } else if (activeTab === 'amino') {
+    const raw = document.getElementById('aa-seq').value.trim();
+    if (!raw) return { error: 'Enter an amino acid sequence' };
+    const result = parseAminoAcid(raw);
+    if (result.error) return result;
+    mw = result.mw;
+    extCoeff = result.extCoeff;
+    source = `Protein (${result.length} aa)`;
+  } else {
+    const type = document.querySelector('input[name="nuc-type"]:checked').value;
+    if (type === 'dsRNA') {
+      const sense = document.getElementById('nuc-sense').value.trim();
+      if (!sense) return { error: 'Enter a sense strand sequence' };
+      const antisense = document.getElementById('nuc-antisense').value.trim();
+      const result = parseDsRNADuplex(sense, antisense);
+      if (result.error) return result;
+      mw = result.mw;
+      source = `dsRNA (${result.senseLen}/${result.antisenseLen} nt)`;
+    } else {
+      const raw = document.getElementById('nuc-seq').value.trim();
+      if (!raw) return { error: 'Enter a nucleotide sequence' };
+      const result = parseNucleotide(raw, type);
+      if (result.error) return result;
+      mw = result.mw;
+      source = `${type} (${result.length} ${result.isDuplex ? 'bp' : 'nt'})`;
+    }
+  }
+
+  return { mw, source, extCoeff };
+}
+
+// -- Show/hide result rows --
+function setResultVisibility(solveMode) {
+  const molarityRows = ['res-molarity-row', 'res-mm-row', 'res-um-row', 'res-nm-row'];
+  const showMolarity = (solveMode === 'molarity' || solveMode === 'volume');
+
+  molarityRows.forEach(id => {
+    document.getElementById(id).style.display = showMolarity ? '' : 'none';
+  });
+  document.getElementById('res-mass-row').style.display = solveMode === 'mass' ? '' : 'none';
+  document.getElementById('res-vol-row').style.display = solveMode === 'volume' ? '' : 'none';
+  document.getElementById('res-conc-mgml-row').style.display = (solveMode === 'mass' || solveMode === 'volume') ? '' : 'none';
+}
+
+// -- Main calculation --
+document.getElementById('calc-btn').addEventListener('click', () => {
+  const errEl = document.getElementById('calc-error');
+  errEl.classList.remove('visible');
+
+  const mwResult = getMW();
+  if (mwResult.error) {
+    errEl.textContent = mwResult.error;
+    errEl.classList.add('visible');
+    return;
+  }
+
+  const { mw, source, extCoeff } = mwResult;
+  const solveMode = document.querySelector('input[name="solve-mode"]:checked').value;
+
+  let molarity = 0;
+  let massGrams = 0;
+  let volumeLiters = 0;
+
+  if (solveMode === 'molarity') {
+    const inputMode = document.querySelector('input[name="input-mode"]:checked').value;
+
+    if (inputMode === 'mass-vol') {
+      const massVal = parseFloat(document.getElementById('mass').value);
+      const volVal = parseFloat(document.getElementById('volume').value);
+      if (isNaN(massVal) || massVal < 0) {
+        errEl.textContent = 'Enter a valid mass';
+        errEl.classList.add('visible');
+        return;
+      }
+      if (isNaN(volVal) || volVal <= 0) {
+        errEl.textContent = 'Enter a valid volume';
+        errEl.classList.add('visible');
+        return;
+      }
+      massGrams = massToGrams(massVal, document.getElementById('mass-unit').value);
+      volumeLiters = volumeToLiters(volVal, document.getElementById('vol-unit').value);
+      molarity = massGrams / (mw * volumeLiters);
+    } else {
+      const concVal = parseFloat(document.getElementById('conc-val').value);
+      if (isNaN(concVal) || concVal < 0) {
+        errEl.textContent = 'Enter a valid concentration';
+        errEl.classList.add('visible');
+        return;
+      }
+      const concUnit = document.getElementById('conc-unit').value;
+      molarity = concToMolar(concVal, concUnit, mw);
+    }
+  } else if (solveMode === 'mass') {
+    const concVal = parseFloat(document.getElementById('target-conc').value);
+    const volVal = parseFloat(document.getElementById('target-vol').value);
+    if (isNaN(concVal) || concVal < 0) {
+      errEl.textContent = 'Enter a valid concentration';
+      errEl.classList.add('visible');
+      return;
+    }
+    if (isNaN(volVal) || volVal <= 0) {
+      errEl.textContent = 'Enter a valid volume';
+      errEl.classList.add('visible');
+      return;
+    }
+    const concUnit = document.getElementById('target-conc-unit').value;
+    volumeLiters = volumeToLiters(volVal, document.getElementById('target-vol-unit').value);
+    molarity = concToMolar(concVal, concUnit, mw);
+    massGrams = molarity * mw * volumeLiters;
+  } else {
+    // solve volume
+    const massVal = parseFloat(document.getElementById('avail-mass').value);
+    const concVal = parseFloat(document.getElementById('desired-conc').value);
+    if (isNaN(massVal) || massVal < 0) {
+      errEl.textContent = 'Enter a valid mass';
+      errEl.classList.add('visible');
+      return;
+    }
+    if (isNaN(concVal) || concVal <= 0) {
+      errEl.textContent = 'Enter a valid concentration';
+      errEl.classList.add('visible');
+      return;
+    }
+    massGrams = massToGrams(massVal, document.getElementById('avail-mass-unit').value);
+    const concUnit = document.getElementById('desired-conc-unit').value;
+    molarity = concToMolar(concVal, concUnit, mw);
+    volumeLiters = massGrams / (molarity * mw);
+  }
+
+  // Display results
+  setResultVisibility(solveMode);
+  document.getElementById('res-mw').textContent = formatNum(mw) + ' Da';
+
+  if (solveMode === 'molarity' || solveMode === 'volume') {
+    document.getElementById('res-molarity').textContent = formatMolarity(molarity);
+    document.getElementById('res-mm').textContent = formatNum(molarity * 1e3) + ' mM';
+    document.getElementById('res-um').textContent = formatNum(molarity * 1e6) + ' µM';
+    document.getElementById('res-nm').textContent = formatNum(molarity * 1e9) + ' nM';
+  }
+
+  if (solveMode === 'mass') {
+    document.getElementById('res-mass').textContent = formatMass(massGrams);
+    document.getElementById('res-conc-mgml').textContent = formatNum(molarity * mw) + ' mg/mL';
+  }
+
+  if (solveMode === 'volume') {
+    document.getElementById('res-vol').textContent = formatVolume(volumeLiters);
+    document.getElementById('res-conc-mgml').textContent = formatNum(massGrams / volumeLiters) + ' mg/mL';
+  }
+
+  const absRow = document.getElementById('res-abs-row');
+  if (extCoeff !== null && extCoeff > 0) {
+    document.getElementById('res-abs').textContent = formatNum(extCoeff) + ' M⁻¹cm⁻¹';
+    absRow.style.display = '';
+  } else {
+    absRow.style.display = 'none';
+  }
+
+  document.getElementById('results').classList.add('visible');
+
+  const sampleName = document.getElementById('sample-name').value.trim();
+  history.push({ name: sampleName, source, mw, molarity });
+  renderHistory();
+});
+</script>
+
+</body>
+</html>
